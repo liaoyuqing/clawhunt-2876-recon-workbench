@@ -7,9 +7,10 @@
 | 条款 | 落地位置 |
 | --- | --- |
 | 截图含筛选、匹配建议、拆分核销 3 个界面状态 | `docs/screenshots/recon-filter.png`、`recon-suggestion.png`、`recon-split.png`（另有 `recon-no-permission.png`） |
-| 拆分合计超过流水金额时提交按钮不可用 | `src/lib/allocate.ts` 的 `validateAllocations` + `src/components/SplitAllocationEditor.tsx` 的 `disabled={!check.ok}`；测试 `tests/allocate.test.ts`、`tests/reconciliation-page.test.tsx` |
+| 拆分合计超过流水金额时提交按钮不可用 | `src/lib/allocate.ts` 的 `validateAllocations` + `src/components/SplitAllocationEditor.tsx` 的 `disabled={!check.ok}`；测试 `tests/allocate.test.ts`、`tests/split-allocation-editor.test.tsx`、`tests/reconciliation-page.test.tsx` |
 | 撤销核销后分期 received_cents 回滚 | `src/mock/db.ts` 的 `revokeFlow`（按 allocation 记录的 `received_before_fen` 回滚）+ `src/services/reconciliation.ts` 的 `revokeFlow`；测试 `tests/reconciliation-api.test.ts` |
 | 非财务角色访问该路由显示无权限页 | `src/components/RoleGate.tsx` + `src/components/NoPermission.tsx`；测试 `tests/reconciliation-page.test.tsx` 断言不渲染筛选/列表且不请求流水接口 |
+| 非财务不能靠改 URL 提权 | 角色只来自 mock 会话（`src/mock/session.ts`），7 个财务接口在 `src/mock/handlers.ts` 统一由 `requireFinance()` 返回 403；测试 `tests/reconciliation-api.test.ts` 与 `tests/split-allocation-editor.test.tsx` |
 
 ## 技术栈
 
@@ -25,10 +26,10 @@
 src/
   components/           页面组件：筛选、流水表、详情、建议卡、拆分编辑器、忽略/撤销弹窗、权限门
   lib/                  纯函数：金额分/元转换、拆分校验、操作可用性矩阵、查询串解析
-  mock/                 MSW handler、内存数据（12 笔流水、8 个分期）、角色存储
+  mock/                 MSW handler、内存数据（12 笔流水、8 个分期）、会话与 403 鉴权
   pages/                路由页面组装
   services/             fetch 调用层与类型定义（对接真实后端只改这一层）
-tests/                  Vitest 用例与测试服务端
+tests/                  Vitest 用例（6 个文件 34 个用例）与测试服务端
 scripts/screenshots.mjs Playwright 截图脚本
 docs/screenshots/       交付截图
 docs/checks/            实跑校验输出
@@ -43,18 +44,31 @@ npm run build      # 类型检查 + 生产构建
 npm run preview    # 预览构建产物（构建产物不含 mock，需真实接口）
 ```
 
-演示角色通过查询串切换：`?role=finance` 为财务（可操作），`?role=sales` 为招商（只能看到无权限页）。角色写入 localStorage，后续路由跳转保持；未指定时默认招商。
+默认是未登录访客（无财务权限，只能看到无权限页）。演示/截图时用两种方式给 mock 会话注入角色，都不会改动业务代码：
+
+```powershell
+# 方式 A：开发服务器构建期变量（适合手工演示）
+$env:VITE_MOCK_ROLE='finance'; npm run dev
+# bash/zsh 下等价写法：VITE_MOCK_ROLE=finance npm run dev
+```
+
+```js
+// 方式 B：Playwright 在页面脚本执行前注入（scripts/screenshots.mjs 即这样做）
+window.__MOCK_SESSION__ = { user_id: 'U-9001', name: '陈晓（财务）', roles: ['finance'] };
+```
+
+**URL 查询串不再参与权限判断**：`?role=finance` 对页面没有任何作用。真实系统里 `roles` 来自服务端会话（HttpOnly Cookie / SSO），每个财务接口在服务端校验；本仓库的 `requireFinance()` 就是对这一层的 mock，前端 `RoleGate` 只决定渲不渲染。
 
 ## 测试与校验
 
 ```bash
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint .
-npm run test       # vitest run，5 个文件 21 个用例
+npm run test       # vitest run，6 个文件 34 个用例
 npm run build      # tsc + vite build
 ```
 
-当前实跑结果见 `docs/checks/verification.log`：typecheck 0 错误，lint 0 问题，测试 5 文件 21 用例全通过，构建成功。
+当前实跑结果见 `docs/checks/verification.log`：typecheck 0 错误，lint 0 问题，测试 6 文件 34 用例全通过（连跑 3 次统计一致），构建成功。该日志含 `npm ci`、`npm run typecheck`、`npm run lint`、`npx vitest run`、`npm run build`、`node scripts/screenshots.mjs` 的完整命令行与末段真实输出，可离线逐条复算；单独跑某一层用 `npx vitest run tests/split-allocation-editor.test.tsx` 或 `npx vitest run tests/allocate.test.ts`。
 
 ## 截图
 
@@ -80,7 +94,7 @@ npm run screenshots                          # 终端 B
 | POST | `/api/finance/recon/flows/:id/ignore` | 标记忽略，body `{ reason_code, reason_text }` |
 | POST | `/api/finance/recon/flows/:id/revoke` | 撤销核销，body `{ reason }` |
 
-写操作统一返回 `{ flow, installments }`：`flow` 是更新后的流水，`installments` 是被影响的应收分期（撤销时返回回滚后的值），页面据此就地刷新而不必整页重拉。冲突返回 409，body `{ message }`，例如流水已被他人处理、分期已开票不可撤销。
+写操作统一返回 `{ flow, installments }`：`flow` 是更新后的流水，`installments` 是被影响的应收分期（撤销时返回回滚后的值），页面据此就地刷新而不必整页重拉。冲突返回 409，body `{ message }`，例如流水已被他人处理、分期已开票不可撤销。非财务会话访问任一 `/api/finance/*` 返回 403 `{ code: 'forbidden', message: '需要财务权限' }`；`/api/iam/me` 本身不拦，供前端判断是否渲染。
 
 金额一律整数分：列表筛选的金额区间在输入后转分再发请求；展示统一走 `src/lib/money.ts`，组件里禁止 `toFixed`（ESLint 本地规则 `local/no-inline-money-format` 兜底）；拆分编辑器输入按元、两位小数，提交时转分，`unallocated_fen` 由前端显式计算，不会自动摊到某一期。
 
@@ -93,13 +107,14 @@ npm run screenshots                          # 终端 B
 
 ## 业务口径
 
-- 拆分：每行金额必须大于 0 且不超过该期剩余应收（应收减已收）；各行合计不得大于流水金额；合计小于流水时差额作为未分配余额随请求提交并展示，不做自动摊平。
+- 拆分：每行金额必须大于 0 且不超过该期剩余应收（应收减已收）；金额最多两位小数，6000.123 这类输入直接拒绝而不是四舍五入；各行合计不得大于流水金额；合计小于流水时差额作为未分配余额随请求提交并展示，不做自动摊平。
 - 撤销：只有当日核销且分期均未开票才允许撤销；撤销按记录在 allocation 上的核销前金额回滚，流水回到「有建议」状态，未分配余额清零。
 - 忽略：原因码必选；选择「非客户收入误转账」时固定提示走线下退回流程；原因说明 5–200 字。
-- 权限：非财务角色访问 `/finance/reconciliation` 直接渲染 403 页，不请求流水接口，侧栏也不渲染「回款对账」入口。
+- 权限：非财务角色访问 `/finance/reconciliation` 直接渲染 403 页，不请求流水接口，侧栏也不渲染「回款对账」入口；即使手工构造请求，mock 服务端也会对财务接口返回 403。
 
 ## 已知限制
 
-- 演示数据存在内存里，刷新页面即重置；角色与「当日」判定都基于本机时间，跨天演示撤销限制需要调整 mock 数据时间。
+- 演示数据存在内存里，刷新页面即重置；mock 会话默认访客，需按上文注入 finance 才看得到工作台。生产环境不由前端决定角色，登录态与鉴权都在服务端。
+- 「当日」判定基于本机时间，跨天演示撤销限制需要调整 mock 数据时间。
 - 生产构建不包含 Service Worker 与 mock 数据，`npm run preview` 需要真实后端才能出数据。
 - 截图脚本依赖本机已安装的 Chromium；CI 中可用 `npx playwright install chromium` 后指定路径。

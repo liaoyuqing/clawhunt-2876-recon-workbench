@@ -44,9 +44,19 @@ export function validateAllocations(rows: AllocationDraft[], flowAmountFen: numb
   let allocatedFen = 0;
 
   for (const row of rows) {
-    const parsed = parseYuanInput(row.amountText);
-    let error: string | null = parsed.error;
-    let amountFen: number | null = parsed.ok ? parsed.fen : null;
+    const text = row.amountText.trim();
+    const fractionDigits = /\.(\d+)$/.exec(text)?.[1]?.length ?? 0;
+    let error: string | null = null;
+    let amountFen: number | null = null;
+
+    if (fractionDigits > 2) {
+      // 以「分」为最小单位：三位小数无法落库，直接拒绝而不是四舍五入。
+      error = '金额最多两位小数（精确到分）';
+    } else {
+      const parsed = parseYuanInput(text);
+      error = parsed.error;
+      amountFen = parsed.ok ? parsed.fen : null;
+    }
 
     if (!error && amountFen !== null) {
       if (amountFen <= 0) {

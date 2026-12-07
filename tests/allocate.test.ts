@@ -67,3 +67,37 @@ describe('validateAllocations：AC2 的金额合计规则', () => {
     expect(empty.errors).toContain('请至少选择一个分期');
   });
 });
+
+describe('validateAllocations：最小货币单位（分）与边界', () => {
+  it('三位小数 6000.123 被拒绝，不四舍五入成 6000.12', () => {
+    const check = validateAllocations([draft('I-2001', '6000.123', 700000, 100000)], FLOW_FEN);
+    expect(check.ok).toBe(false);
+    expect(check.rows[0].error).toBe('金额最多两位小数（精确到分）');
+    expect(check.allocatedFen).toBe(0);
+  });
+
+  it('负数 -1 与 0 都按「需大于 0」拒绝', () => {
+    expect(validateAllocations([draft('I-2001', '-1', 700000, 100000)], FLOW_FEN).rows[0].error).toBe('金额需大于 0');
+    expect(validateAllocations([draft('I-2001', '0', 700000, 100000)], FLOW_FEN).rows[0].error).toBe('分配金额需大于 0');
+  });
+
+  it('合计多 1 分时按溢出 0.01 元拒绝提交', () => {
+    const check = validateAllocations(
+      [draft('I-2001', '6000', 700000, 100000), draft('I-2002', '4000.01', 600000, 0)],
+      FLOW_FEN,
+    );
+    expect(check.ok).toBe(false);
+    expect(check.overflowFen).toBe(1);
+    expect(check.errors).toContain('已分配 ¥10,000.01，超出流水 ¥0.01');
+  });
+
+  it('合计少 1 分时允许提交，未分配余额精确到 0.01 元', () => {
+    const check = validateAllocations(
+      [draft('I-2001', '6000', 700000, 100000), draft('I-2002', '3999.99', 600000, 0)],
+      FLOW_FEN,
+    );
+    expect(check.ok).toBe(true);
+    expect(check.allocatedFen).toBe(999999);
+    expect(check.unallocatedFen).toBe(1);
+  });
+});

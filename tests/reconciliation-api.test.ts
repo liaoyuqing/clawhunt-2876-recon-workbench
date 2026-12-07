@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { FlowQuery } from '../src/services/types';
 import {
   ApiError,
@@ -8,6 +8,7 @@ import {
   searchInstallments,
   splitFlow,
 } from '../src/services/reconciliation';
+import { signIn } from './utils';
 
 function receivedMap(items: { id: string; received_fen: number }[]): Record<string, number> {
   return Object.fromEntries(items.map((item) => [item.id, item.received_fen]));
@@ -25,6 +26,9 @@ const QUERY: FlowQuery = {
 };
 
 describe('核销接口联调（fetch + MSW 拦截，无浏览器）', () => {
+  beforeEach(() => {
+    signIn('finance');
+  });
   it('AC3：撤销核销后分期 received_cents 回滚到核销前的值', async () => {
     const before = receivedMap(await searchInstallments('HT-2026-0142'));
     expect(before['I-2001']).toBe(400000);
@@ -104,6 +108,14 @@ describe('核销接口联调（fetch + MSW 拦截，无浏览器）', () => {
     await expect(matchFlow('FL-2026-0001', 'I-2001')).rejects.toMatchObject({
       status: 409,
       message: '该流水已被 林珊 处理',
+    });
+  });
+  it('非财务会话直接调用财务接口返回 403，不泄露流水数据', async () => {
+    signIn('sales');
+    await expect(fetchFlows(QUERY, '')).rejects.toMatchObject({
+      status: 403,
+      code: 'forbidden',
+      message: '需要财务权限',
     });
   });
 });

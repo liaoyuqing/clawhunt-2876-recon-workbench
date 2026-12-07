@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderApp, setRole } from './utils';
+import { renderApp, signIn } from './utils';
 
 describe('人工核对工作台 · 财务视角', () => {
   it('渲染筛选区、流水表与匹配建议明细', async () => {
-    setRole('finance');
+    signIn('finance');
     renderApp('/finance/reconciliation?flow=FL-2026-0001');
 
     expect(await screen.findByTestId('flow-filters')).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('人工核对工作台 · 财务视角', () => {
   });
 
   it('AC2：拆分合计超过流水金额时提交按钮不可用，改小后可提交并落库', async () => {
-    setRole('finance');
+    signIn('finance');
     const user = userEvent.setup();
     renderApp('/finance/reconciliation?flow=FL-2026-0001');
 
@@ -69,7 +69,7 @@ describe('人工核对工作台 · 财务视角', () => {
   });
 
   it('忽略原因未选择时确认按钮不可用，选择误转账后给出线下退回提示', async () => {
-    setRole('finance');
+    signIn('finance');
     const user = userEvent.setup();
     renderApp('/finance/reconciliation?flow=FL-2026-0005');
 
@@ -91,7 +91,7 @@ describe('人工核对工作台 · 财务视角', () => {
 
 describe('人工核对工作台 · 非财务角色', () => {
   it('AC4：非财务角色只看到无权限页，不渲染筛选与表格，也不请求流水列表', async () => {
-    setRole('sales');
+    signIn('sales');
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderApp('/finance/reconciliation');
 

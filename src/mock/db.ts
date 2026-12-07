@@ -8,9 +8,8 @@ import type {
   Suggestion,
 } from '../services/types';
 
-import { ROLE_STORAGE_KEY } from './role';
+import { getMockSession } from './session';
 
-export { ROLE_STORAGE_KEY };
 export const MOCK_ACTOR = '林珊';
 
 export class MockError extends Error {
@@ -376,20 +375,9 @@ export function resetDb(): void {
   db.suggestions = suggestions;
 }
 
-export function currentRole(): string {
-  if (typeof localStorage !== 'undefined') {
-    return localStorage.getItem(ROLE_STORAGE_KEY) || 'finance';
-  }
-  return 'finance';
-}
-
+/** mock 层返回服务端会话；角色不来自 URL 或 localStorage。 */
 export function getMe(): Me {
-  const role = currentRole();
-  return {
-    user_id: 'U-9001',
-    name: role === 'finance' ? '陈晓（财务）' : '周航（招商）',
-    roles: role === 'finance' ? ['finance'] : ['sales'],
-  };
+  return getMockSession();
 }
 
 function assertFinance(): void {

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { server } from './server';
 import { resetDb } from '../src/mock/db';
+import { resetMockSession } from '../src/mock/session';
 
 class ResizeObserverStub {
   observe(): void {}
@@ -67,6 +68,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   resetDb();
+  resetMockSession();
   localStorage.clear();
 });
 

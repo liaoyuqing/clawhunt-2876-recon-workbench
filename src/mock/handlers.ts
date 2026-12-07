@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { FlowQuery, FlowStatus } from '../services/types';
+import { getMockSession } from './session';
 import {
   MockError,
   getMe,
@@ -13,6 +14,11 @@ import {
 } from './db';
 
 const STATUSES: FlowStatus[] = ['unmatched', 'suggested', 'matched', 'ignored'];
+
+function requireFinance(): Response | null {
+  if (getMockSession().roles.includes('finance')) return null;
+  return HttpResponse.json({ code: 'forbidden', message: '需要财务权限' }, { status: 403 });
+}
 
 function toError(error: unknown): Response {
   if (error instanceof MockError) {
@@ -33,6 +39,8 @@ export const handlers = [
 
   http.get('*/api/finance/recon/flows', ({ request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const url = new URL(request.url);
       const statusRaw = url.searchParams.get('status');
       const statuses = (statusRaw ? statusRaw.split(',') : []).filter((item): item is FlowStatus =>
@@ -56,6 +64,8 @@ export const handlers = [
 
   http.get('*/api/finance/recon/flows/:id/suggestions', ({ params }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       return HttpResponse.json({ items: getSuggestions(String(params.id)) });
     } catch (error) {
       return toError(error);
@@ -64,6 +74,8 @@ export const handlers = [
 
   http.get('*/api/finance/recon/installments/search', ({ request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const url = new URL(request.url);
       return HttpResponse.json({ items: searchInstallments(url.searchParams.get('q') ?? '') });
     } catch (error) {
@@ -73,6 +85,8 @@ export const handlers = [
 
   http.post('*/api/finance/recon/flows/:id/match', async ({ params, request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const body = (await request.json()) as { installment_id?: string };
       if (!body.installment_id) {
         return HttpResponse.json({ code: 'invalid_body', message: '缺少 installment_id' }, { status: 400 });
@@ -85,6 +99,8 @@ export const handlers = [
 
   http.post('*/api/finance/recon/flows/:id/split', async ({ params, request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const body = (await request.json()) as {
         allocations?: { installment_id: string; amount_fen: number }[];
         unallocated_fen?: number;
@@ -99,6 +115,8 @@ export const handlers = [
 
   http.post('*/api/finance/recon/flows/:id/ignore', async ({ params, request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const body = (await request.json()) as { reason_code?: string; reason_text?: string };
       return HttpResponse.json(
         ignoreFlow(String(params.id), body.reason_code ?? '', body.reason_text ?? ''),
@@ -110,6 +128,8 @@ export const handlers = [
 
   http.post('*/api/finance/recon/flows/:id/revoke', async ({ params, request }) => {
     try {
+      const denied = requireFinance();
+      if (denied) return denied;
       const body = (await request.json()) as { reason?: string };
       return HttpResponse.json(revokeFlow(String(params.id), body.reason ?? ''));
     } catch (error) {

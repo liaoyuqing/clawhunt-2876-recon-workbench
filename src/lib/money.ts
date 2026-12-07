@@ -36,6 +36,13 @@ export function parseYuanInput(raw: string): ParsedYuan {
   if (!text) {
     return { ok: false, fen: 0, error: '请输入金额' };
   }
+  if (text.startsWith('-')) {
+    return { ok: false, fen: 0, error: '金额需大于 0' };
+  }
+  // 先按字符串位数拒绝三位及以上小数，避免 6000.123 被 Math.round 悄悄改成 6000.12。
+  if (/\.\d{3,}$/.test(text)) {
+    return { ok: false, fen: 0, error: '金额最多两位小数（精确到分）' };
+  }
   if (!/^\d+(\.\d{1,2})?$/.test(text)) {
     return { ok: false, fen: 0, error: '金额需为数字，最多两位小数' };
   }

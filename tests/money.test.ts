@@ -10,8 +10,8 @@ describe('money：元与分的边界', () => {
 
   it('拒绝超过两位小数、负数与非数字文本', () => {
     expect(parseYuanInput('12.345').ok).toBe(false);
-    expect(parseYuanInput('12.345').error).toBe('金额需为数字，最多两位小数');
-    expect(parseYuanInput('-5').ok).toBe(false);
+    expect(parseYuanInput('12.345').error).toBe('金额最多两位小数（精确到分）');
+    expect(parseYuanInput('-5').error).toBe('金额需大于 0');
     expect(parseYuanInput('abc').ok).toBe(false);
     expect(parseYuanInput('').error).toBe('请输入金额');
   });

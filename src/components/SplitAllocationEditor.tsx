@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Input, Loading, MessagePlugin } from 'tdesign-react';
 import type { AllocationPayload, Installment } from '../services/types';
 import { searchInstallments } from '../services/reconciliation';
 import { validateAllocations, type AllocationDraft } from '../lib/allocate';
-import { fenToInput, formatYuan } from '../lib/money';
+import { fenToInput, formatYuan, parseYuanInput } from '../lib/money';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 function draftFromInstallment(inst: Installment): AllocationDraft {
@@ -32,6 +32,7 @@ export function SplitAllocationEditor({ flowAmountFen, onSubmit, onCancel }: Spl
   const [searchState, setSearchState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [rows, setRows] = useState<AllocationDraft[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -69,9 +70,10 @@ export function SplitAllocationEditor({ flowAmountFen, onSubmit, onCancel }: Spl
         if (row.installmentId !== installmentId) return row;
         const trimmed = row.amountText.trim();
         if (!trimmed) return row;
-        const numeric = Number(trimmed);
-        if (!Number.isFinite(numeric)) return row;
-        return { ...row, amountText: fenToInput(Math.round(numeric * 100)) };
+        const parsed = parseYuanInput(trimmed);
+        // 非法输入原样保留，交给 validateAllocations 报错，不能借失焦四舍五入洗掉三位小数。
+        if (!parsed.ok) return row;
+        return { ...row, amountText: fenToInput(parsed.fen) };
       }),
     );
   }
@@ -81,7 +83,9 @@ export function SplitAllocationEditor({ flowAmountFen, onSubmit, onCancel }: Spl
   }
 
   async function submit() {
-    if (!check.ok) return;
+    // 同步 ref 挡住双击：setSubmitting 要等一次渲染，光靠 disabled 拦不住同一帧的第二次点击。
+    if (!check.ok || submittingRef.current) return;
+    submittingRef.current = true;
     const allocations: AllocationPayload[] = check.rows
       .filter((row) => row.amountFen !== null)
       .map((row) => {
@@ -95,6 +99,7 @@ export function SplitAllocationEditor({ flowAmountFen, onSubmit, onCancel }: Spl
       // 失败时保留已填分配列表，用户改一个数字即可重试。
       MessagePlugin.error('核销提交失败，已保留当前分配内容');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

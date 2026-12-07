@@ -60,8 +60,13 @@ async function shot(name, fullPage = false) {
   console.log('saved', name);
 }
 
+// mock 登录态在页面脚本之前注入，等价于服务端会话；地址栏不再承载角色。
+await page.addInitScript(() => {
+  window.__MOCK_SESSION__ = { user_id: 'U-9001', name: '陈晓（财务）', roles: ['finance'] };
+});
+
 // 1. 筛选界面：默认进入财务工作台，带状态/日期/金额/户名四类筛选项
-await page.goto(BASE + '/finance/reconciliation?role=finance', { waitUntil: 'networkidle' });
+await page.goto(BASE + '/finance/reconciliation', { waitUntil: 'networkidle' });
 await page.getByTestId('flow-filters').waitFor();
 await page.locator('table tbody tr').first().waitFor();
 await resetScroll();
@@ -69,7 +74,7 @@ await shot('recon-filter.png');
 const filteredRows = await page.locator('table tbody tr').count();
 
 // 2. 匹配建议：选中一笔有建议的流水，展示规则名、分数与分期明细
-await page.goto(BASE + '/finance/reconciliation?flow=FL-2026-0001&role=finance', { waitUntil: 'networkidle' });
+await page.goto(BASE + '/finance/reconciliation?flow=FL-2026-0001', { waitUntil: 'networkidle' });
 await page.getByTestId('suggestion-card').first().waitFor();
 await resetScroll();
 await shot('recon-suggestion.png');
@@ -97,11 +102,14 @@ await shot('recon-split.png');
 
 // 4. 非财务角色：整页无权限提示，不渲染筛选、列表与详情
 const sales = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+await sales.addInitScript(() => {
+  window.__MOCK_SESSION__ = { user_id: 'U-9002', name: '周航（招商）', roles: ['sales'] };
+});
 let salesFlowRequests = 0;
 sales.on('request', (req) => {
   if (/\/api\/finance\/recon\/flows(\?|$)/.test(req.url())) salesFlowRequests += 1;
 });
-await sales.goto(BASE + '/finance/reconciliation?role=sales', { waitUntil: 'networkidle' });
+await sales.goto(BASE + '/finance/reconciliation', { waitUntil: 'networkidle' });
 await sales.getByTestId('no-permission').waitFor();
 const filterCount = await sales.getByTestId('flow-filters').count();
 if (filterCount !== 0) throw new Error('非财务角色仍然渲染了筛选区');

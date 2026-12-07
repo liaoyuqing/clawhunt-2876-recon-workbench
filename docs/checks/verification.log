@@ -1,61 +1,168 @@
-﻿# 实跑校验记录
-生成时间: 2026-12-07 21:00:32
-node v26.13.1 / npm 11.20.0
+# 2876 人工核对工作台 · 离线复算记录
 
-## npm run typecheck
+本文件由实际执行产生，不是手写结论；所有命令均在仓库根目录执行。
+
+- 记录时间: 2026-12-07 23:00–23:05 +08:00 (Asia/Shanghai)
+- 运行环境: Windows (x64), Node v26.13.1, npm 11.20.0
+- 仓库: https://github.com/liaoyuqing/clawhunt-2876-recon-workbench
+- 依赖锁定: package-lock.json（npm ci 按 lock 安装）
+- 数据: src/mock 内虚构样例，无真实个人信息或企业数据
+
+## 0. 安装依赖
+
+命令:
+```
+npm ci
+```
+结果: exit 0。末行:
+```
+added 371 packages in 32s
+
+72 packages are looking for funding
+  run `npm fund` for details
+```
+
+## 1. 类型检查
+
+命令:
+```
+npm run typecheck
+```
+结果: exit 0。完整输出:
+```
 
 > recon-workbench@1.0.0 typecheck
 > tsc --noEmit
+```
 
-exit=0
+## 2. ESLint
 
-## npm run lint
+命令:
+```
+npm run lint
+```
+结果: exit 0。完整输出:
+```
 
 > recon-workbench@1.0.0 lint
 > eslint .
+```
 
-exit=0
+## 3. 全量单元/组件测试
 
-## npm run build
+命令:
+```
+npx vitest run
+```
+
+### 第 1 次（完整 stdout）
+```
+
+ RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/2876/repo
+
+ ✓ tests/flowActions.test.ts (4 tests) 6ms
+ ✓ tests/money.test.ts (3 tests) 8ms
+ ✓ tests/allocate.test.ts (9 tests) 11ms
+ ✓ tests/reconciliation-api.test.ts (6 tests) 61ms
+ ✓ tests/reconciliation-page.test.tsx (4 tests) 1380ms
+   ✓ 人工核对工作台 · 财务视角 > AC2：拆分合计超过流水金额时提交按钮不可用，改小后可提交并落库 803ms
+ ✓ tests/split-allocation-editor.test.tsx (8 tests) 2136ms
+   ✓ SplitAllocationEditor · 组件级 > 拆成 4,000 + 6,000 两份时合计守恒，提交回调收到两笔分金额 437ms
+   ✓ SplitAllocationEditor · 组件级 > 删除一行后已分配与未分配余额立即重算 427ms
+
+ Test Files  6 passed (6)
+      Tests  34 passed (34)
+   Start at  23:02:33
+   Duration  12.99s (transform 3.01s, setup 1.95s, collect 21.39s, tests 3.60s, environment 3.60s, prepare 618ms)
+```
+
+### 第 2 次（统计行）
+```
+Test Files  6 passed (6)
+      Tests  34 passed (34)
+```
+
+### 第 3 次（统计行）
+```
+Test Files  6 passed (6)
+      Tests  34 passed (34)
+```
+
+### 单文件入口（评审可只跑某一层）
+
+命令与结果:
+```
+npx vitest run tests/allocate.test.ts
+
+ RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/2876/repo
+
+ ✓ tests/allocate.test.ts (9 tests) 4ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  23:04:33
+   Duration  3.04s (transform 63ms, setup 167ms, collect 22ms, tests 4ms, environment 313ms, prepare 65ms)
+
+npx vitest run tests/split-allocation-editor.test.tsx
+
+ RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/2876/repo
+
+ ✓ tests/split-allocation-editor.test.tsx (8 tests) 2140ms
+   ✓ SplitAllocationEditor · 组件级 > 拆成 4,000 + 6,000 两份时合计守恒，提交回调收到两笔分金额 502ms
+   ✓ SplitAllocationEditor · 组件级 > 删除一行后已分配与未分配余额立即重算 415ms
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  23:04:40
+   Duration  9.77s (transform 2.20s, setup 159ms, collect 4.69s, tests 2.14s, environment 300ms, prepare 60ms)
+```
+
+## 4. 生产构建
+
+命令:
+```
+npm run build
+```
+结果: exit 0。完整 stdout:
+```
 
 > recon-workbench@1.0.0 build
 > tsc --noEmit && vite build
 
 vite v5.4.19 building for production...
 transforming...
-✓ 3669 modules transformed.
+✓ 3668 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                   0.40 kB │ gzip:   0.31 kB
+dist/index.html                   0.40 kB │ gzip:   0.32 kB
 dist/assets/index-DIheW_Xv.css  261.50 kB │ gzip:  29.26 kB
-dist/assets/index-C1hnNtyG.js   767.30 kB │ gzip: 233.90 kB
+dist/assets/index-D7JvGRaJ.js   767.44 kB │ gzip: 233.97 kB
+✓ built in 8.38s
+```
+stderr 只有 Vite 的 chunk 体积提示（单包 >500 kB），不是构建错误。
 
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
-✓ built in 9.21s
-exit=0
+## 5. 截图与页面状态取证
 
-## npx vitest run
+前置: 另开终端执行 `npm run dev`，监听 http://localhost:5173。
+命令:
+```
+node scripts/screenshots.mjs
+```
+结果: exit 0。完整输出:
+```
+saved recon-filter.png
+saved recon-suggestion.png
+saved recon-split.png
+saved recon-no-permission.png
+saved docs/checks/ac-states.log
+screenshots done -> E:\AI接单\Clawhunt-4\delivery\work\2876\repo\docs\screenshots
+```
+截图: docs/screenshots/recon-filter.png、recon-suggestion.png、recon-split.png、recon-no-permission.png。
+同一次运行导出的状态表: docs/checks/ac-states.log。
 
- RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/2876/repo
+## 6. 复算说明
 
- ✓ tests/flowActions.test.ts (4 tests) 7ms
- ✓ tests/money.test.ts (3 tests) 9ms
- ✓ tests/allocate.test.ts (5 tests) 10ms
- ✓ tests/reconciliation-api.test.ts (5 tests) 114ms
-stderr | tests/reconciliation-page.test.tsx > 人工核对工作台 · 财务视角 > 渲染筛选区、流水表与匹配建议明细
-⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
-⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+- 测试入口由 vitest 配置固定: vite.config.ts 的 setupFiles=./tests/setup.ts；MSW 在 tests/setup.ts 中 server.listen。
+- 角色不再是 URL 参数: 测试通过 tests/utils.tsx 的 signIn() 注入 mock 会话；浏览器截图通过 Playwright addInitScript 注入 window.__MOCK_SESSION__。
+- 非财务的 403 由 src/mock/handlers.ts 的 requireFinance() 在 7 个财务接口上统一返回，页面 RoleGate 只负责不渲染界面。
 
- ✓ tests/reconciliation-page.test.tsx (4 tests) 1408ms
-   ✓ 人工核对工作台 · 财务视角 > 渲染筛选区、流水表与匹配建议明细 308ms
-   ✓ 人工核对工作台 · 财务视角 > AC2：拆分合计超过流水金额时提交按钮不可用，改小后可提交并落库 797ms
-
- Test Files  5 passed (5)
-      Tests  21 passed (21)
-   Start at  21:00:53
-   Duration  11.26s (transform 2.65s, setup 1.41s, collect 6.12s, tests 1.55s, environment 3.06s, prepare 523ms)
-
-exit=0
