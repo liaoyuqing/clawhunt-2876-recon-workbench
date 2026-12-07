@@ -1,0 +1,12 @@
+AC	状态项	期望值	实测值	证据文件
+AC1	筛选区控件	状态/日期区间/金额区间/户名 四组均可见	状态=1 日期=1 金额=2 户名=1	docs/screenshots/recon-filter.png
+AC1	流水表格数据行	12 笔样例流水	12	docs/screenshots/recon-filter.png
+AC1	匹配建议条数	2 条（已收讫的建议被过滤）	2	docs/screenshots/recon-suggestion.png
+AC1	首条建议规则	金额 + 到期日窗口	金额 + 到期日窗口	docs/screenshots/recon-suggestion.png
+AC1	首条建议分数	匹配度 0.92	匹配度 0.92	docs/screenshots/recon-suggestion.png
+AC2	拆分两行合计	¥12,000.00	¥12,000.00	docs/screenshots/recon-split.png
+AC2	超出提示	已分配 ¥12,000.00，超出流水 ¥2,000.00	已分配 ¥12,000.00，超出流水 ¥2,000.00	docs/screenshots/recon-split.png
+AC2	提交按钮禁用	true	true	docs/screenshots/recon-split.png
+AC4	无权限页	可见	1	docs/screenshots/recon-no-permission.png
+AC4	非财务请求流水接口	0 次	0	docs/screenshots/recon-no-permission.png
+AC4	非财务渲染筛选/表格	0 / 0	0 / 0	docs/screenshots/recon-no-permission.png

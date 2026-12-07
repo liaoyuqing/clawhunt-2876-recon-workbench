@@ -1,0 +1,61 @@
+﻿# 实跑校验记录
+生成时间: 2026-12-07 21:00:32
+node v26.13.1 / npm 11.20.0
+
+## npm run typecheck
+
+> recon-workbench@1.0.0 typecheck
+> tsc --noEmit
+
+exit=0
+
+## npm run lint
+
+> recon-workbench@1.0.0 lint
+> eslint .
+
+exit=0
+
+## npm run build
+
+> recon-workbench@1.0.0 build
+> tsc --noEmit && vite build
+
+vite v5.4.19 building for production...
+transforming...
+✓ 3669 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:   0.31 kB
+dist/assets/index-DIheW_Xv.css  261.50 kB │ gzip:  29.26 kB
+dist/assets/index-C1hnNtyG.js   767.30 kB │ gzip: 233.90 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 9.21s
+exit=0
+
+## npx vitest run
+
+ RUN  v2.1.9 E:/AI接单/Clawhunt-4/delivery/work/2876/repo
+
+ ✓ tests/flowActions.test.ts (4 tests) 7ms
+ ✓ tests/money.test.ts (3 tests) 9ms
+ ✓ tests/allocate.test.ts (5 tests) 10ms
+ ✓ tests/reconciliation-api.test.ts (5 tests) 114ms
+stderr | tests/reconciliation-page.test.tsx > 人工核对工作台 · 财务视角 > 渲染筛选区、流水表与匹配建议明细
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ tests/reconciliation-page.test.tsx (4 tests) 1408ms
+   ✓ 人工核对工作台 · 财务视角 > 渲染筛选区、流水表与匹配建议明细 308ms
+   ✓ 人工核对工作台 · 财务视角 > AC2：拆分合计超过流水金额时提交按钮不可用，改小后可提交并落库 797ms
+
+ Test Files  5 passed (5)
+      Tests  21 passed (21)
+   Start at  21:00:53
+   Duration  11.26s (transform 2.65s, setup 1.41s, collect 6.12s, tests 1.55s, environment 3.06s, prepare 523ms)
+
+exit=0
