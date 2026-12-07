@@ -12,6 +12,7 @@ afterEach(() => {
 describe('mock 层隔离', () => {
   it('非 DEV 构建下会话恒为访客，setMockSession 不生效', async () => {
     vi.stubEnv('DEV', false);
+    window.__MOCK_SESSION__ = FINANCE;
     vi.resetModules();
     const session = await import('../src/mock/session');
 

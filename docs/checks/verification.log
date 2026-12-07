@@ -184,21 +184,21 @@ npx vitest run
 ```
  Test Files  7 passed (7)
       Tests  37 passed (37)
-   Duration  10.45s (transform 2.71s, setup 1.67s, collect 15.75s, tests 3.42s, environment 3.43s, prepare 623ms)
+   Duration  11.15s (transform 2.88s, setup 2.20s, collect 17.19s, tests 3.61s, environment 3.62s, prepare 611ms)
 ```
 
 ### 第 2 次（统计行）
 ```
  Test Files  7 passed (7)
       Tests  37 passed (37)
-   Duration  11.23s (transform 3.08s, setup 1.60s, collect 17.39s, tests 3.81s, environment 3.11s, prepare 623ms)
+   Duration  11.47s (transform 3.20s, setup 1.89s, collect 18.30s, tests 3.55s, environment 3.52s, prepare 641ms)
 ```
 
 ### 第 3 次（统计行）
 ```
  Test Files  7 passed (7)
       Tests  37 passed (37)
-   Duration  10.74s (transform 2.72s, setup 1.71s, collect 16.06s, tests 3.61s, environment 3.22s, prepare 582ms)
+   Duration  11.52s (transform 2.78s, setup 1.82s, collect 17.94s, tests 3.63s, environment 3.68s, prepare 619ms)
 ```
 
 ### 生产构建 + 生产包扫描
