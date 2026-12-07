@@ -48,7 +48,7 @@ npm run lint
 > eslint .
 ```
 
-## 3. 全量单元/组件测试
+## 3. 全量单元/组件测试（第 2 轮记录，34 用例；第 3 轮 37 用例见第 7 节）
 
 命令:
 ```
@@ -117,7 +117,7 @@ npx vitest run tests/split-allocation-editor.test.tsx
    Duration  9.77s (transform 2.20s, setup 159ms, collect 4.69s, tests 2.14s, environment 300ms, prepare 60ms)
 ```
 
-## 4. 生产构建
+## 4. 生产构建（第 2 轮记录；第 3 轮含生产包扫描见第 7 节）
 
 命令:
 ```
@@ -166,3 +166,59 @@ screenshots done -> E:\AI接单\Clawhunt-4\delivery\work\2876\repo\docs\screensh
 - 角色不再是 URL 参数: 测试通过 tests/utils.tsx 的 signIn() 注入 mock 会话；浏览器截图通过 Playwright addInitScript 注入 window.__MOCK_SESSION__。
 - 非财务的 403 由 src/mock/handlers.ts 的 requireFinance() 在 7 个财务接口上统一返回，页面 RoleGate 只负责不渲染界面。
 
+## 7. 第 3 轮补充：mock 隔离与生产包扫描（2026-12-07 23:27–23:29）
+
+依赖沿用第 2 轮 `npm ci` 安装的 `node_modules`（lock 未变）；以下命令均在本轮实际执行。
+
+### 类型检查与 lint
+```
+npm run typecheck   # exit 0
+npm run lint        # exit 0，0 problems
+```
+
+### 全量测试（新增 tests/mock-isolation.test.ts，共 7 文件 37 用例）
+```
+npx vitest run
+```
+### 第 1 次（统计行）
+```
+ Test Files  7 passed (7)
+      Tests  37 passed (37)
+   Duration  10.45s (transform 2.71s, setup 1.67s, collect 15.75s, tests 3.42s, environment 3.43s, prepare 623ms)
+```
+
+### 第 2 次（统计行）
+```
+ Test Files  7 passed (7)
+      Tests  37 passed (37)
+   Duration  11.23s (transform 3.08s, setup 1.60s, collect 17.39s, tests 3.81s, environment 3.11s, prepare 623ms)
+```
+
+### 第 3 次（统计行）
+```
+ Test Files  7 passed (7)
+      Tests  37 passed (37)
+   Duration  10.74s (transform 2.72s, setup 1.71s, collect 16.06s, tests 3.61s, environment 3.22s, prepare 582ms)
+```
+
+### 生产构建 + 生产包扫描
+```
+npm run build
+> tsc --noEmit && vite build && node scripts/verify-prod-bundle.mjs
+✓ 3668 modules transformed.
+dist/assets/index-D7JvGRaJ.js   767.44 kB │ gzip: 233.97 kB
+removed dist/mockServiceWorker.js (dev-only MSW worker)
+prod-bundle clean: 1 files scanned
+exit code: 0
+```
+
+### 单独运行扫描脚本
+```
+npm run verify:bundle
+prod-bundle clean: 1 files scanned
+exit code: 0
+```
+扫描明细（文件名、sha256、检查词、命令原文）见 `docs/checks/prod-bundle.log`。
+
+### 隔离用例
+`tests/mock-isolation.test.ts` 3 个用例：非 DEV 会话恒为访客且 setMockSession 无效；DEV 会话重新加载后回访客；流水 fixture 重新加载后恢复 12 条初始数据。

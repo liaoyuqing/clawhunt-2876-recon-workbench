@@ -29,7 +29,7 @@ src/
   mock/                 MSW handler、内存数据（12 笔流水、8 个分期）、会话与 403 鉴权
   pages/                路由页面组装
   services/             fetch 调用层与类型定义（对接真实后端只改这一层）
-tests/                  Vitest 用例（6 个文件 34 个用例）与测试服务端
+tests/                  Vitest 用例（7 个文件 37 个用例）与测试服务端
 scripts/screenshots.mjs Playwright 截图脚本
 docs/screenshots/       交付截图
 docs/checks/            实跑校验输出
@@ -40,7 +40,7 @@ docs/checks/            实跑校验输出
 ```bash
 npm install
 npm run dev        # 启动开发服务器，浏览器打开终端打印的地址
-npm run build      # 类型检查 + 生产构建
+npm run build      # 类型检查 + 生产构建 + 生产包 mock 扫描
 npm run preview    # 预览构建产物（构建产物不含 mock，需真实接口）
 ```
 
@@ -64,11 +64,12 @@ window.__MOCK_SESSION__ = { user_id: 'U-9001', name: '陈晓（财务）', roles
 ```bash
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint .
-npm run test       # vitest run，6 个文件 34 个用例
-npm run build      # tsc + vite build
+npm run test       # vitest run，7 个文件 37 个用例
+npm run build      # tsc + vite build + verify:bundle
+npm run verify:bundle  # 只扫描 dist，检查 mock 标识并删除 dev-only worker
 ```
 
-当前实跑结果见 `docs/checks/verification.log`：typecheck 0 错误，lint 0 问题，测试 6 文件 34 用例全通过（连跑 3 次统计一致），构建成功。该日志含 `npm ci`、`npm run typecheck`、`npm run lint`、`npx vitest run`、`npm run build`、`node scripts/screenshots.mjs` 的完整命令行与末段真实输出，可离线逐条复算；单独跑某一层用 `npx vitest run tests/split-allocation-editor.test.tsx` 或 `npx vitest run tests/allocate.test.ts`。
+当前实跑结果见 `docs/checks/verification.log`：typecheck 0 错误，lint 0 问题，测试 7 文件 37 用例全通过（连跑 3 次统计一致），构建成功。生产包扫描输出见 `docs/checks/prod-bundle.log`。该日志含 `npm ci`、`npm run typecheck`、`npm run lint`、`npx vitest run`、`npm run build`、`node scripts/screenshots.mjs` 的完整命令行与末段真实输出，可离线逐条复算；单独跑某一层用 `npx vitest run tests/split-allocation-editor.test.tsx` 或 `npx vitest run tests/allocate.test.ts`。
 
 ## 截图
 
@@ -104,6 +105,13 @@ npm run screenshots                          # 终端 B
 2. 启动时不要加载 mock：`VITE_USE_MOCK=false npm run dev`，MSW 只在开发模式且该变量不为 `false` 时启用；
 3. `src/mock/handlers.ts` 里的状态码与错误文案就是后端需要对齐的契约；
 4. S2-IAM 未就绪时 `fetchMe` 用 mock 角色；接入后改为读取真实会话，`RoleGate` 的判定字段是 `roles` 是否包含 `finance`，数据范围（org_id/site_id）由后端查询条件注入，前端不自行拼接。
+
+## mock 的作用域
+
+- **仅 DEV**：`src/main.tsx` 只有 `import.meta.env.DEV` 为真时才动态 `import('./mock/browser')`；生产构建里该分支被常量折叠，`src/mock/*`、MSW 与 fixture 都不进入产物。作为第二道防线，`src/mock/session.ts` 的 `bootstrap()` 与 `setMockSession()` 首行都以 `import.meta.env.DEV` 拒绝，生产恒为访客，`window.__MOCK_SESSION__` 只在 DEV 分支被读取。
+- **仅本标签页内存**：12 笔流水、8 个分期和建议只存在当前模块实例里，刷新页面即回到初始 fixture；不写 localStorage、Cookie、IndexedDB，也不跨标签页共享。
+- **生产包 grep 0 命中**：`npm run verify:bundle` 递归扫描 `dist/assets/**/*.js`，检查 `__MOCK_SESSION__`、`VITE_MOCK_ROLE`、`mockServiceWorker`、`U-GUEST`、`msw`，任一命中退出码 1；若 `public/mockServiceWorker.js` 被复制进 dist 会先删除。`npm run build` 已串联该检查。
+- **真实角色来自服务端会话**：`/api/iam/me` 返回的 `roles` 由服务端签发，前端 `RoleGate` 只决定渲不渲染；真实财务接口必须在服务端校验角色。mock 的 403 只是对同一契约的模拟，不能当作生产鉴权。
 
 ## 业务口径
 
